@@ -107,6 +107,9 @@ jobs:
           format: 'sarif'
           output: 'trivy-${{ matrix.service }}.sarif'
           severity: 'CRITICAL,HIGH'
+          # Sem isto o formato SARIF ignora o filtro de severidade e o exit-code
+          # reprova por achados LOW/MEDIUM.
+          limit-severities-for-sarif: true
           exit-code: '1'
 
       - name: Publicar resultado SARIF
