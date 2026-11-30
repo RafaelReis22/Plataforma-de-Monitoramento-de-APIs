@@ -84,7 +84,7 @@ export const SyntheticView: React.FC<SyntheticViewProps> = ({ data }) => {
               {probes.map((p, idx) => (
                 <tr key={idx}>
                   <td style={{ fontWeight: 600 }}>{p.name}</td>
-                  <td style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '11px', color: 'var(--text-muted)' }}>
+                  <td style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--text-muted)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <span>{p.url}</span>
                       <ExternalLink size={12} />
@@ -95,7 +95,7 @@ export const SyntheticView: React.FC<SyntheticViewProps> = ({ data }) => {
                       {p.status}
                     </span>
                   </td>
-                  <td style={{ fontFamily: 'JetBrains Mono, monospace', fontWeight: 700, color: p.latencyMs > 200 ? 'var(--yellow-light)' : 'var(--green-light)' }}>
+                  <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: p.latencyMs > 200 ? 'var(--yellow-light)' : 'var(--green-light)' }}>
                     {p.latencyMs} ms
                   </td>
                   <td>

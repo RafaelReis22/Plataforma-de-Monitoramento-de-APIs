@@ -63,7 +63,7 @@ export const ServiceMapView: React.FC = () => {
             <span className="badge badge-purple">api-gateway-interceptor</span>
             <ArrowRight size={14} style={{ color: 'var(--text-muted)' }} />
             <span className="badge badge-blue">observability-pipeline</span>
-            <span style={{ fontSize: '11px', color: 'var(--cyan)', marginLeft: 'auto', fontFamily: 'JetBrains Mono, monospace' }}>
+            <span style={{ fontSize: '11px', color: 'var(--cyan)', marginLeft: 'auto', fontFamily: 'var(--font-mono)' }}>
               1,250 req/s (12.4ms)
             </span>
           </div>
@@ -72,7 +72,7 @@ export const ServiceMapView: React.FC = () => {
             <span className="badge badge-blue">observability-pipeline</span>
             <ArrowRight size={14} style={{ color: 'var(--text-muted)' }} />
             <span className="badge badge-green">storage-layer</span>
-            <span style={{ fontSize: '11px', color: 'var(--cyan)', marginLeft: 'auto', fontFamily: 'JetBrains Mono, monospace' }}>
+            <span style={{ fontSize: '11px', color: 'var(--cyan)', marginLeft: 'auto', fontFamily: 'var(--font-mono)' }}>
               850 req/s (24.5ms)
             </span>
           </div>
@@ -81,7 +81,7 @@ export const ServiceMapView: React.FC = () => {
             <span className="badge badge-green">storage-layer</span>
             <ArrowRight size={14} style={{ color: 'var(--text-muted)' }} />
             <span className="badge badge-yellow">TimescaleDB</span>
-            <span style={{ fontSize: '11px', color: 'var(--cyan)', marginLeft: 'auto', fontFamily: 'JetBrains Mono, monospace' }}>
+            <span style={{ fontSize: '11px', color: 'var(--cyan)', marginLeft: 'auto', fontFamily: 'var(--font-mono)' }}>
               850 req/s (8.2ms)
             </span>
           </div>

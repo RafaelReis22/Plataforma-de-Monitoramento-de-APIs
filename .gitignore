@@ -33,3 +33,6 @@ Thumbs.db
 # Secrets — nunca commitar
 **/secrets.yml
 **/credentials.yml
+
+# Node
+node_modules/

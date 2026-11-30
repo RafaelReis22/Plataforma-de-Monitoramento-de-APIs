@@ -116,6 +116,7 @@ Todos devem retornar `{"status":"UP"}`.
 | URL | Serviço | Credenciais |
 |-----|---------|-------------|
 | http://localhost:3000 | Grafana | admin / admin |
+| http://localhost:8085 | Dashboard web (Pulse/Ops) | admin / admin123 — no modo demo o backend aceita qualquer senha com 4+ caracteres |
 | http://localhost:9090 | Prometheus | — |
 | http://localhost:8081/actuator/prometheus | Métricas agent | — |
 
