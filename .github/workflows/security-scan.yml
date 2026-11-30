@@ -64,6 +64,8 @@ jobs:
     name: Trivy — Imagens Docker
     runs-on: ubuntu-latest
     strategy:
+      # Uma imagem com falha não deve cancelar a varredura das outras.
+      fail-fast: false
       matrix:
         # Serviços que possuem Dockerfile no projeto
         service:
@@ -87,6 +89,16 @@ jobs:
         run: |
           mvn --batch-mode -pl ${{ matrix.service }} package -DskipTests --no-transfer-progress
           docker build -t api-monitoring/${{ matrix.service }}:ci ${{ matrix.service }}/
+
+      # Lista os achados no log (sem reprovar) para que a causa de uma falha fique
+      # visível sem depender do acesso ao Code Scanning.
+      - name: Listar vulnerabilidades da imagem ${{ matrix.service }}
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'api-monitoring/${{ matrix.service }}:ci'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '0'
 
       - name: Executar Trivy na imagem ${{ matrix.service }}
         uses: aquasecurity/trivy-action@master

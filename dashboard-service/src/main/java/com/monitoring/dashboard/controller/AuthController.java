@@ -16,8 +16,8 @@ public class AuthController {
     private final JwtTokenProvider tokenProvider;
 
     private static final Map<String, String> API_KEYS = new ConcurrentHashMap<>(Map.of(
-            "ak_live_prod_9876543210abcdef", "Production Cluster Key",
-            "ak_test_stage_1234567890fedcba", "Staging Environment Key"
+            "ak_demo_prod_EXAMPLEKEY0001", "Production Cluster Key",
+            "ak_demo_stage_EXAMPLEKEY0002", "Staging Environment Key"
     ));
 
     public record LoginRequest(String username, String password) {}

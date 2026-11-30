@@ -5,8 +5,8 @@ export const ApiKeysView: React.FC = () => {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [selectedSdk, setSelectedSdk] = useState<'spring' | 'express' | 'fastapi'>('spring');
   const [keys, setKeys] = useState([
-    { key: 'ak_live_prod_9876543210abcdef', name: 'Production Cluster Ingestion Key', date: '2026-09-14' },
-    { key: 'ak_test_stage_1234567890fedcba', name: 'Staging Environment Telemetry Key', date: '2026-09-10' }
+    { key: 'ak_demo_prod_EXAMPLEKEY0001', name: 'Production Cluster Ingestion Key', date: '2026-09-14' },
+    { key: 'ak_demo_stage_EXAMPLEKEY0002', name: 'Staging Environment Telemetry Key', date: '2026-09-10' }
   ]);
 
   const handleCopy = (text: string) => {
@@ -35,14 +35,14 @@ public class WebConfig implements WebMvcConfigurer {
 }
 
 // Cabeçalho de Autenticação de Telemetria:
-// X-API-KEY: ${keys[0]?.key || 'ak_live_prod_9876...'}
+// X-API-KEY: ${keys[0]?.key || 'ak_demo_prod_EXAMPLE...'}
 `;
 
   const expressSnippet = `// 2. Middleware Node.js Express
 const express = require('express');
 const app = express();
 
-const TELEMETRY_KEY = '${keys[0]?.key || 'ak_live_prod_9876...'}';
+const TELEMETRY_KEY = '${keys[0]?.key || 'ak_demo_prod_EXAMPLE...'}';
 
 app.use((req, res, next) => {
   const start = Date.now();
@@ -71,7 +71,7 @@ from fastapi import FastAPI, Request
 import time, requests
 
 app = FastAPI()
-TELEMETRY_KEY = "${keys[0]?.key || 'ak_live_prod_9876...'}"
+TELEMETRY_KEY = "${keys[0]?.key || 'ak_demo_prod_EXAMPLE...'}"
 
 @app.middleware("http")
 async def monitor_telemetry(request: Request, call_next):
