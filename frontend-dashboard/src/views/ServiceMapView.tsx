@@ -1,92 +1,77 @@
 import React from 'react';
-import { Network, Server, Database, Cpu, ShieldCheck, ArrowRight, Zap } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { PageHeader } from '../components/ops/Primitives';
+import { formatInt } from '../lib/format';
 
-export const ServiceMapView: React.FC = () => {
-  const nodes = [
-    { id: 'gw-01', name: 'api-gateway-interceptor', type: 'GATEWAY', rps: 1250, latency: '12.4ms', status: 'HEALTHY' },
-    { id: 'pipeline-01', name: 'observability-pipeline', type: 'PIPELINE', rps: 1250, latency: '5.1ms', status: 'HEALTHY' },
-    { id: 'storage-01', name: 'storage-layer', type: 'SERVICE', rps: 850, latency: '24.5ms', status: 'HEALTHY' },
-    { id: 'agent-01', name: 'monitoring-agent', type: 'AGENT', rps: 300, latency: '2.1ms', status: 'HEALTHY' },
-    { id: 'dash-01', name: 'dashboard-service', type: 'BACKEND', rps: 450, latency: '6.5ms', status: 'HEALTHY' },
-    { id: 'timescale-01', name: 'TimescaleDB (Hypertables)', type: 'DATABASE', rps: 850, latency: '8.2ms', status: 'HEALTHY' },
-    { id: 'redis-01', name: 'Redis Cache L2 / Streams', type: 'CACHE', rps: 2100, latency: '1.8ms', status: 'HEALTHY' },
-  ];
+interface ServiceNode {
+  id: string;
+  name: string;
+  type: string;
+  rps: number;
+  latencyMs: number;
+}
 
-  return (
-    <div>
-      {/* Title */}
-      <div style={{ marginBottom: '24px' }}>
-        <div style={{ fontSize: '22px', fontWeight: 800, letterSpacing: '-0.02em', marginBottom: '4px' }}>
-          Mapa Topológico de <span style={{ color: 'var(--purple-light)' }}>Dependências dos Serviços</span>
-        </div>
-        <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-          Visualização em tempo real das interações entre microsserviços, vazão (RPS) e latência de rede
-        </div>
-      </div>
+interface ServiceEdge {
+  from: string;
+  to: string;
+  rps: number;
+  latencyMs: number;
+}
 
-      {/* Grid of Nodes */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px', marginBottom: '24px' }}>
-        {nodes.map(node => (
-          <div key={node.id} className="card" style={{ borderLeft: '4px solid var(--purple-light)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-              <div>
-                <span className="badge badge-purple" style={{ fontSize: '9px', padding: '2px 6px', marginBottom: '6px', display: 'inline-block' }}>
-                  {node.type}
-                </span>
-                <div style={{ fontSize: '14px', fontWeight: 700 }}>{node.name}</div>
-              </div>
-              <ShieldCheck size={18} style={{ color: 'var(--green)' }} />
-            </div>
+// Ainda não existe endpoint de topologia: valores de referência da arquitetura.
+const NODES: ServiceNode[] = [
+  { id: 'gateway', name: 'api-gateway-interceptor', type: 'Gateway', rps: 1250, latencyMs: 12.4 },
+  { id: 'pipeline', name: 'observability-pipeline', type: 'Pipeline', rps: 1250, latencyMs: 5.1 },
+  { id: 'storage', name: 'storage-layer', type: 'Serviço', rps: 850, latencyMs: 24.5 },
+  { id: 'agent', name: 'monitoring-agent', type: 'Agente', rps: 300, latencyMs: 2.1 },
+  { id: 'dashboard', name: 'dashboard-service', type: 'Backend', rps: 450, latencyMs: 6.5 },
+  { id: 'timescale', name: 'TimescaleDB', type: 'Banco de dados', rps: 850, latencyMs: 8.2 },
+  { id: 'redis', name: 'Redis (cache L2 / streams)', type: 'Cache', rps: 2100, latencyMs: 1.8 }
+];
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', background: 'var(--surface)', padding: '10px', borderRadius: '8px' }}>
-              <div>
-                <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Throughput</div>
-                <div style={{ fontWeight: 700, color: 'var(--cyan)' }}>{node.rps} req/s</div>
-              </div>
-              <div>
-                <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Latência Média</div>
-                <div style={{ fontWeight: 700, color: 'var(--green)' }}>{node.latency}</div>
-              </div>
-            </div>
-          </div>
+const EDGES: ServiceEdge[] = [
+  { from: 'gateway', to: 'pipeline', rps: 1250, latencyMs: 12.4 },
+  { from: 'pipeline', to: 'storage', rps: 850, latencyMs: 24.5 },
+  { from: 'storage', to: 'timescale', rps: 850, latencyMs: 8.2 }
+];
+
+const nameOf = (id: string) => NODES.find((n) => n.id === id)?.name ?? id;
+const fmtMs = (ms: number) => `${ms.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ms`;
+
+export const ServiceMapView: React.FC = () => (
+  <div className="ops-page">
+    <PageHeader
+      eyebrow="Mapa de serviços"
+      title="Como os serviços conversam entre si."
+      description="Topologia da plataforma com vazão e latência de referência de cada componente."
+    />
+
+    <section className="ops-stack" aria-labelledby="flow-title">
+      <h2 id="flow-title" className="ops-h2">Fluxo principal</h2>
+      <ol className="ops-health">
+        {EDGES.map((e) => (
+          <li key={`${e.from}-${e.to}`} className="ops-flow-row">
+            <span className="ops-route">{nameOf(e.from)}</span>
+            <ArrowRight size={14} aria-label="envia para" className="ops-flow-arrow" />
+            <span className="ops-route">{nameOf(e.to)}</span>
+            <span className="ops-num">{formatInt(e.rps)} req/s · {fmtMs(e.latencyMs)}</span>
+          </li>
         ))}
-      </div>
+      </ol>
+    </section>
 
-      {/* Dependency Flow */}
-      <div className="card">
-        <div className="card-header">
-          <span className="card-title"><Network size={16} /> Fluxo de Comunicação & Topologia da Arquitetura</span>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '13px' }}>
-            <span className="badge badge-purple">api-gateway-interceptor</span>
-            <ArrowRight size={14} style={{ color: 'var(--text-muted)' }} />
-            <span className="badge badge-blue">observability-pipeline</span>
-            <span style={{ fontSize: '11px', color: 'var(--cyan)', marginLeft: 'auto', fontFamily: 'var(--font-mono)' }}>
-              1,250 req/s (12.4ms)
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '13px' }}>
-            <span className="badge badge-blue">observability-pipeline</span>
-            <ArrowRight size={14} style={{ color: 'var(--text-muted)' }} />
-            <span className="badge badge-green">storage-layer</span>
-            <span style={{ fontSize: '11px', color: 'var(--cyan)', marginLeft: 'auto', fontFamily: 'var(--font-mono)' }}>
-              850 req/s (24.5ms)
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '13px' }}>
-            <span className="badge badge-green">storage-layer</span>
-            <ArrowRight size={14} style={{ color: 'var(--text-muted)' }} />
-            <span className="badge badge-yellow">TimescaleDB</span>
-            <span style={{ fontSize: '11px', color: 'var(--cyan)', marginLeft: 'auto', fontFamily: 'var(--font-mono)' }}>
-              850 req/s (8.2ms)
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
+    <section className="ops-stack" aria-labelledby="nodes-title">
+      <h2 id="nodes-title" className="ops-h2">Componentes</h2>
+      <ul className="ops-tiles ops-tiles--wide">
+        {NODES.map((n) => (
+          <li key={n.id} className="ops-tile">
+            <span className="ops-signal-label">{n.type}</span>
+            <span className="ops-cell-title">{n.name}</span>
+            <span className="ops-cell-sub">{formatInt(n.rps)} req/s · {fmtMs(n.latencyMs)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="ops-hint">Valores de referência: a API ainda não expõe a topologia ao vivo.</p>
+    </section>
+  </div>
+);

@@ -1,127 +1,73 @@
 import React from 'react';
-import { Server, Layers, Cpu, RefreshCw, Box } from 'lucide-react';
 import { JvmMetrics } from '../types/telemetry';
+import { ErrorPanel, LoadingPanel } from '../components/ops/StatePanel';
+import { KeyValueGrid, PageHeader, Signal, Signals, usageTone } from '../components/ops/Primitives';
+import { formatDecimal, formatInt } from '../lib/format';
 
 interface JvmViewProps {
   data: JvmMetrics | null;
+  error?: string;
+  onRetry: () => void;
 }
 
-export const JvmView: React.FC<JvmViewProps> = ({ data }) => {
-  if (!data) return <div style={{ color: 'var(--text-muted)' }}>Carregando métricas da JVM...</div>;
+export const JvmView: React.FC<JvmViewProps> = ({ data, error, onRetry }) => {
+  if (!data) {
+    return error
+      ? <ErrorPanel title="Não foi possível carregar as métricas da JVM." detail={`Detalhe: ${error}`} onRetry={onRetry} />
+      : <LoadingPanel label="Carregando métricas da JVM" />;
+  }
 
-  const heapPct = Math.round((data.heapUsedMb / data.heapMaxMb) * 100);
+  const heapPct = data.heapMaxMb > 0 ? (data.heapUsedMb / data.heapMaxMb) * 100 : 0;
+  const heapTone = usageTone(heapPct, 70, 85);
+  const avgPause = data.gcCollectionsCount > 0 ? data.gcPauseTotalMs / data.gcCollectionsCount : null;
+
+  const headline = heapTone === 'danger'
+    ? 'Heap perto do limite.'
+    : heapTone === 'warn'
+      ? 'Heap acima de 70% — vale acompanhar.'
+      : 'JVM estável.';
 
   return (
-    <div>
-      {/* Title */}
-      <div style={{ marginBottom: '24px' }}>
-        <div style={{ fontSize: '22px', fontWeight: 800, letterSpacing: '-0.02em', marginBottom: '4px' }}>
-          JVM Internals & <span style={{ color: 'var(--purple-light)' }}>Runtime Java 21</span>
-        </div>
-        <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-          Diagnóstico em tempo real da Máquina Virtual Java: Heap, Metaspace, GC Pause, Threads e Carregamento de Classes
-        </div>
-      </div>
+    <div className="ops-page">
+      {error && <div className="ops-banner" role="status">Falha ao atualizar ({error}). Mostrando os últimos dados recebidos.</div>}
 
-      {/* Grid top KPIs */}
-      <div className="grid-4" style={{ marginBottom: '24px' }}>
-        {/* Heap Card */}
-        <div className="card">
-          <div className="card-header">
-            <span className="card-title"><Layers size={16} style={{ color: 'var(--purple-light)' }} /> Memória Heap</span>
-            <span className="badge badge-purple">{data.heapMaxMb} MB MAX</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'baseline' }}>
-            <span className="metric-val">{data.heapUsedMb}</span>
-            <span className="metric-unit">MB</span>
-          </div>
-          <div className="progress-bar-bg">
-            <div
-              className="progress-bar-fill"
-              style={{
-                width: `${heapPct}%`,
-                background: heapPct > 80 ? 'var(--red)' : 'linear-gradient(90deg, var(--purple), var(--cyan))'
-              }}
-            />
-          </div>
-          <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px', display: 'flex', justifyContent: 'space-between' }}>
-            <span>Uso: {heapPct}%</span>
-            <span>Committed: {data.heapCommittedMb} MB</span>
-          </div>
-        </div>
+      <PageHeader
+        eyebrow={`JVM · ${data.javaVersion}`}
+        title={headline}
+        description="Heap, threads, coleta de lixo e classes carregadas da aplicação Java."
+      />
 
-        {/* Non-Heap Card */}
-        <div className="card">
-          <div className="card-header">
-            <span className="card-title"><Box size={16} style={{ color: 'var(--cyan)' }} /> Non-Heap / Metaspace</span>
-            <span className="badge badge-purple">STABLE</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'baseline' }}>
-            <span className="metric-val">{data.nonHeapUsedMb}</span>
-            <span className="metric-unit">MB</span>
-          </div>
-          <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '12px' }}>
-            Metaspace, Compressed Class Space e CodeCache
-          </div>
-        </div>
+      <Signals label="Indicadores da JVM">
+        <Signal
+          label="Heap"
+          value={formatInt(data.heapUsedMb)}
+          unit={`de ${formatInt(data.heapMaxMb)} MB`}
+          tone={heapTone}
+          meter={{ value: heapPct, label: 'Uso do heap' }}
+        >
+          {formatDecimal(heapPct)}% usado · reservado {formatInt(data.heapCommittedMb)} MB
+        </Signal>
+        <Signal label="Non-heap" value={formatInt(data.nonHeapUsedMb)} unit="MB">
+          Metaspace, class space e code cache
+        </Signal>
+        <Signal label="Threads ativas" value={formatInt(data.activeThreads)}>
+          pico {formatInt(data.peakThreads)} · daemon {formatInt(data.daemonThreads)}
+        </Signal>
+        <Signal label="Pausa de GC" value={formatInt(data.gcPauseTotalMs)} unit="ms no total">
+          {formatInt(data.gcCollectionsCount)} coletas{avgPause !== null && ` · média ${formatDecimal(avgPause)} ms`}
+        </Signal>
+      </Signals>
 
-        {/* Threads Card */}
-        <div className="card">
-          <div className="card-header">
-            <span className="card-title"><Cpu size={16} style={{ color: 'var(--green-light)' }} /> Threads Ativas</span>
-            <span className="badge badge-green">PICO: {data.peakThreads}</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'baseline' }}>
-            <span className="metric-val">{data.activeThreads}</span>
-            <span className="metric-unit">threads</span>
-          </div>
-          <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px' }}>
-            Threads Daemon: <strong>{data.daemonThreads}</strong>
-          </div>
-        </div>
-
-        {/* GC Pause Card */}
-        <div className="card">
-          <div className="card-header">
-            <span className="card-title"><RefreshCw size={16} style={{ color: 'var(--yellow-light)' }} /> Pause de GC</span>
-            <span className="badge badge-yellow">G1 GC</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'baseline' }}>
-            <span className="metric-val">{data.gcPauseTotalMs}</span>
-            <span className="metric-unit">ms</span>
-          </div>
-          <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px' }}>
-            Total de coleções: <strong>{data.gcCollectionsCount}</strong>
-          </div>
-        </div>
-      </div>
-
-      {/* Runtime details card */}
-      <div className="card">
-        <div className="card-header">
-          <span className="card-title"><Server size={16} /> Informações do Ambiente de Execução Java</span>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
-          <div style={{ background: 'var(--surface)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border)' }}>
-            <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px' }}>Versão do Runtime</div>
-            <div style={{ fontSize: '13px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--purple-light)' }}>
-              {data.javaVersion}
-            </div>
-          </div>
-          <div style={{ background: 'var(--surface)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border)' }}>
-            <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px' }}>Tempo de Uptime da JVM</div>
-            <div style={{ fontSize: '13px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--green-light)' }}>
-              {data.jvmUptimeHours} horas seguidas
-            </div>
-          </div>
-          <div style={{ background: 'var(--surface)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border)' }}>
-            <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px' }}>Classes Carregadas</div>
-            <div style={{ fontSize: '13px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--blue-light)' }}>
-              {data.loadedClasses.toLocaleString()} classes ativas
-            </div>
-          </div>
-        </div>
-      </div>
+      <section className="ops-stack" aria-labelledby="runtime-title">
+        <h2 id="runtime-title" className="ops-h2">Ambiente de execução</h2>
+        <KeyValueGrid
+          items={[
+            { label: 'Versão do Java', value: data.javaVersion },
+            { label: 'Uptime', value: `${formatDecimal(data.jvmUptimeHours)} h` },
+            { label: 'Classes carregadas', value: formatInt(data.loadedClasses) }
+          ]}
+        />
+      </section>
     </div>
   );
 };

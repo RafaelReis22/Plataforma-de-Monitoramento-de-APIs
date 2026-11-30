@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertsResponse, ApiHealthMetrics, HardwareMetrics, JvmMetrics } from '../types/telemetry';
+import { AlertsResponse, ApiHealthMetrics, HardwareMetrics, JvmMetrics, SyntheticResponse } from '../types/telemetry';
 
 const ENDPOINTS = {
   hardware: '/api/v1/telemetry/hardware',
@@ -16,8 +16,7 @@ export interface TelemetryState {
   apiHealth: ApiHealthMetrics | null;
   jvm: JvmMetrics | null;
   alerts: AlertsResponse | null;
-  // A view de sintéticos ainda recebe o payload cru; tipar quando ela for migrada.
-  synthetic: any | null;
+  synthetic: SyntheticResponse | null;
 }
 
 export interface TelemetryResult {

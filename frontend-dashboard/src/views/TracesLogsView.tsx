@@ -1,169 +1,148 @@
-import React, { useState, useEffect } from 'react';
-import { GitBranch, Search, FileText, Server, Clock, Layers, Filter } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { LogEntry, TraceResponse } from '../types/telemetry';
+import { ErrorPanel, LoadingPanel } from '../components/ops/StatePanel';
+import { PageHeader, Tone } from '../components/ops/Primitives';
+import { formatInt } from '../lib/format';
+
+const DEFAULT_TRACE_ID = '4c9b809a128e45f9a012345678abcdef';
+
+const LEVEL_TONE: Record<string, Tone> = { ERROR: 'danger', WARN: 'warn', INFO: 'ok', DEBUG: 'muted' };
+
+type LoadState =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'ready'; trace: TraceResponse; logs: LogEntry[] };
+
+async function fetchJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json() as Promise<T>;
+}
 
 export const TracesLogsView: React.FC = () => {
-  const [traceIdInput, setTraceIdInput] = useState('4c9b809a128e45f9a012345678abcdef');
-  const [activeTrace, setActiveTrace] = useState<any | null>(null);
-  const [correlatedLogs, setCorrelatedLogs] = useState<any[]>([]);
+  const [traceIdInput, setTraceIdInput] = useState(DEFAULT_TRACE_ID);
+  const [state, setState] = useState<LoadState>({ status: 'loading' });
 
-  const fetchTraceData = async (tid: string) => {
+  const load = useCallback(async (traceId: string) => {
+    setState({ status: 'loading' });
+    const q = encodeURIComponent(traceId.trim());
     try {
-      const [traceRes, logsRes] = await Promise.all([
-        fetch(`/api/v1/telemetry/traces?traceId=${tid}`).then(r => r.json()),
-        fetch(`/api/v1/telemetry/logs?traceId=${tid}`).then(r => r.json())
+      const [trace, logs] = await Promise.all([
+        fetchJson<TraceResponse>(`/api/v1/telemetry/traces?traceId=${q}`),
+        fetchJson<LogEntry[]>(`/api/v1/telemetry/logs?traceId=${q}`)
       ]);
-      setActiveTrace(traceRes);
-      setCorrelatedLogs(logsRes);
+      setState({ status: 'ready', trace, logs: Array.isArray(logs) ? logs : [] });
     } catch (e) {
-      console.warn("Error fetching trace & log telemetry", e);
+      setState({ status: 'error', message: e instanceof Error ? e.message : 'Falha desconhecida' });
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchTraceData(traceIdInput);
-  }, []);
+    load(DEFAULT_TRACE_ID);
+  }, [load]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchTraceData(traceIdInput);
+    if (traceIdInput.trim()) load(traceIdInput);
   };
 
+  const searchForm = (
+    <form className="ops-toolbar" onSubmit={handleSearch} role="search">
+      <label htmlFor="trace-id" className="ops-sr-only">TraceId</label>
+      <input
+        id="trace-id"
+        className="ops-input ops-input--wide"
+        value={traceIdInput}
+        onChange={(e) => setTraceIdInput(e.target.value)}
+        placeholder="TraceId (32 caracteres hex)"
+        spellCheck={false}
+        autoComplete="off"
+      />
+      <button type="submit" className="ops-btn ops-btn--primary ops-btn--sm" disabled={!traceIdInput.trim()}>Buscar trace</button>
+    </form>
+  );
+
   return (
-    <div>
-      {/* Title */}
-      <div style={{ marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div>
-          <div style={{ fontSize: '22px', fontWeight: 800, letterSpacing: '-0.02em', marginBottom: '4px' }}>
-            Tracing Distribuído & <span style={{ color: 'var(--cyan)' }}>Correlação de Logs</span>
-          </div>
-          <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-            Visualização de Spans OpenTelemetry (W3C traceparent) e busca de logs SLF4J correlacionados por TraceId
-          </div>
-        </div>
+    <div className="ops-page">
+      <PageHeader
+        eyebrow="Traces e logs"
+        title="Siga uma requisição entre os serviços."
+        description="Spans do OpenTelemetry e os logs correlacionados pelo mesmo TraceId."
+        actions={searchForm}
+      />
 
-        {/* Search Bar */}
-        <form onSubmit={handleSearch} style={{ display: 'flex', gap: '8px' }}>
-          <div style={{ position: 'relative' }}>
-            <Search size={14} style={{ position: 'absolute', left: '10px', top: '12px', color: 'var(--text-muted)' }} />
-            <input
-              type="text"
-              className="form-input"
-              value={traceIdInput}
-              onChange={(e) => setTraceIdInput(e.target.value)}
-              placeholder="Digite o TraceId..."
-              style={{ paddingLeft: '32px', width: '320px', fontFamily: 'var(--font-mono)', fontSize: '12px' }}
-            />
-          </div>
-          <button type="submit" className="btn btn-primary">
-            Buscar Trace
-          </button>
-        </form>
-      </div>
-
-      {/* Trace Overview Summary */}
-      {activeTrace && (
-        <div className="card" style={{ marginBottom: '24px' }}>
-          <div className="card-header">
-            <span className="card-title">
-              <GitBranch size={16} style={{ color: 'var(--purple-light)' }} /> Trace ID: 
-              <code style={{ color: 'var(--purple-light)', marginLeft: '6px' }}>{activeTrace.traceId}</code>
-            </span>
-            <span className="badge badge-purple">{activeTrace.servicesCount} MICROSSERVIÇOS</span>
-          </div>
-
-          {/* Span Waterfall Timeline */}
-          <div style={{ background: 'var(--surface)', padding: '16px', borderRadius: '12px', border: '1px solid var(--border)', marginBottom: '16px' }}>
-            <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 700 }}>
-              Waterfall Diagram de Duração de Spans (Duração Total: {activeTrace.totalDurationMs}ms)
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {activeTrace.spans.map((span: any, idx: number) => {
-                const offsetPct = idx === 0 ? 0 : idx === 1 ? 25 : 55;
-                const widthPct = idx === 0 ? 100 : idx === 1 ? 40 : 35;
-                return (
-                  <div key={span.spanId} style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '12px' }}>
-                    <div style={{ width: '180px', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      <span className="badge badge-blue" style={{ fontSize: '9px', padding: '1px 5px', marginRight: '6px' }}>
-                        {span.service}
-                      </span>
-                    </div>
-
-                    <div style={{ flex: 1, background: 'var(--border-subtle)', height: '24px', borderRadius: '6px', position: 'relative', overflow: 'hidden' }}>
-                      <div
-                        style={{
-                          position: 'absolute',
-                          left: `${offsetPct}%`,
-                          width: `${widthPct}%`,
-                          height: '100%',
-                          background: idx === 0 ? 'linear-gradient(90deg, var(--purple), var(--blue))' :
-                                      idx === 1 ? 'linear-gradient(90deg, var(--blue), var(--cyan))' : 'linear-gradient(90deg, var(--cyan), var(--green))',
-                          borderRadius: '4px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          paddingLeft: '8px',
-                          fontSize: '10px',
-                          color: '#fff',
-                          fontWeight: 700,
-                          fontFamily: 'var(--font-mono)'
-                        }}
-                      >
-                        {span.name} ({span.durationMs}ms)
-                      </div>
-                    </div>
-
-                    <div style={{ width: '60px', textAlign: 'right', fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--text-muted)' }}>
-                      {span.durationMs}ms
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+      {state.status === 'loading' && <LoadingPanel label="Carregando trace" />}
+      {state.status === 'error' && (
+        <ErrorPanel title="Não foi possível carregar o trace." detail={`Detalhe: ${state.message}`} onRetry={() => load(traceIdInput)} />
       )}
 
-      {/* Correlated Logs Table */}
-      <div className="card">
-        <div className="card-header">
-          <span className="card-title"><FileText size={16} /> Logs Correlacionados por MDC SLF4J</span>
-        </div>
+      {state.status === 'ready' && (
+        <>
+          <section className="ops-stack" aria-labelledby="spans-title">
+            <div className="ops-section-head">
+              <h2 id="spans-title" className="ops-h2">Duração por span</h2>
+              <span className="ops-hint">
+                <code>{state.trace.traceId}</code> · {formatInt(state.trace.totalDurationMs)} ms · {state.trace.servicesCount} serviços
+              </span>
+            </div>
+            {state.trace.spans.length === 0 ? (
+              <p className="ops-hint">Nenhum span encontrado para este TraceId.</p>
+            ) : (
+              <ul className="ops-health">
+                {state.trace.spans.map((span) => {
+                  const pct = state.trace.totalDurationMs > 0 ? (span.durationMs / state.trace.totalDurationMs) * 100 : 0;
+                  return (
+                    <li key={span.spanId} className="ops-span-row">
+                      <div>
+                        <div className="ops-cell-title">{span.name}</div>
+                        <div className="ops-cell-sub">{span.service}</div>
+                      </div>
+                      <div className="ops-meter ops-meter--tall" aria-hidden="true">
+                        <span
+                          className={`ops-meter-fill ops-meter-fill--${span.statusCode === 'OK' ? 'ok' : 'danger'}`}
+                          style={{ width: `${Math.min(100, pct)}%` }}
+                        />
+                      </div>
+                      <span className="ops-num">{formatInt(span.durationMs)} ms</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <p className="ops-hint">A barra mostra a fração do tempo total do trace; a API ainda não envia o instante de início de cada span.</p>
+          </section>
 
-        <div className="table-container">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Timestamp</th>
-                <th>Nível</th>
-                <th>Serviço</th>
-                <th>TraceId</th>
-                <th>Mensagem de Log</th>
-              </tr>
-            </thead>
-            <tbody>
-              {correlatedLogs.map((logItem, idx) => (
-                <tr key={idx}>
-                  <td style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--text-muted)' }}>
-                    {logItem.timestamp}
-                  </td>
-                  <td>
-                    <span className={`badge ${logItem.level === 'ERROR' ? 'badge-red' : logItem.level === 'WARN' ? 'badge-yellow' : 'badge-green'}`}>
-                      {logItem.level}
-                    </span>
-                  </td>
-                  <td style={{ fontWeight: 600 }}>{logItem.service}</td>
-                  <td style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--purple-light)' }}>
-                    {logItem.traceId}
-                  </td>
-                  <td style={{ fontFamily: 'var(--font-mono)', fontSize: '12px' }}>
-                    {logItem.message}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+          <section className="ops-stack" aria-labelledby="logs-title">
+            <h2 id="logs-title" className="ops-h2">Logs correlacionados</h2>
+            {state.logs.length === 0 ? (
+              <p className="ops-hint">Nenhum log com este TraceId.</p>
+            ) : (
+              <div className="ops-table-wrap">
+                <table className="ops-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Horário</th>
+                      <th scope="col">Nível</th>
+                      <th scope="col">Serviço</th>
+                      <th scope="col">Mensagem</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {state.logs.map((log, i) => (
+                      <tr key={`${log.timestamp}-${i}`}>
+                        <td className="ops-cell-sub">{log.timestamp}</td>
+                        <td><span className={`ops-tag ops-tag--${LEVEL_TONE[log.level] ?? 'muted'}`}>{log.level}</span></td>
+                        <td>{log.service}</td>
+                        <td>{log.message}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
+      )}
     </div>
   );
 };

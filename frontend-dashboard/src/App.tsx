@@ -57,9 +57,9 @@ const Dashboard: React.FC<DashboardProps> = ({ session, onLogout }) => {
             onOpenTraces={() => setActiveTab('traces')}
           />
         )}
-        {activeTab === 'hardware' && <HardwareView data={data.hardware} />}
-        {activeTab === 'jvm' && <JvmView data={data.jvm} />}
-        {activeTab === 'synthetic' && <SyntheticView data={data.synthetic} />}
+        {activeTab === 'hardware' && <HardwareView data={data.hardware} error={errors.hardware} onRetry={refresh} />}
+        {activeTab === 'jvm' && <JvmView data={data.jvm} error={errors.jvm} onRetry={refresh} />}
+        {activeTab === 'synthetic' && <SyntheticView data={data.synthetic} error={errors.synthetic} onRetry={refresh} />}
         {activeTab === 'api-keys' && <ApiKeysView />}
         {activeTab === 'traces' && <TracesLogsView />}
         {activeTab === 'service-map' && <ServiceMapView />}
