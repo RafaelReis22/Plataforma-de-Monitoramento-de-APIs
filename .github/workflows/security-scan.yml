@@ -63,6 +63,12 @@ jobs:
   trivy-scan:
     name: Trivy — Imagens Docker
     runs-on: ubuntu-latest
+    # Necessário para enviar o SARIF ao Code Scanning; sem isso o token é só leitura
+    # e o upload falha com "Resource not accessible by integration".
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
     strategy:
       # Uma imagem com falha não deve cancelar a varredura das outras.
       fail-fast: false
@@ -113,7 +119,7 @@ jobs:
           exit-code: '1'
 
       - name: Publicar resultado SARIF
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         if: always()
         with:
           sarif_file: 'trivy-${{ matrix.service }}.sarif'
@@ -139,7 +145,7 @@ jobs:
           cache: 'maven'
 
       - name: Inicializar CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@v4
         with:
           languages: java
           queries: security-and-quality
@@ -148,6 +154,6 @@ jobs:
         run: mvn --batch-mode package -DskipTests --no-transfer-progress
 
       - name: Executar análise CodeQL
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@v4
         with:
           category: '/language:java'
