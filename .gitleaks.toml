@@ -1,0 +1,16 @@
+title = "Gitleaks — API Monitoring Platform"
+
+# Usa todas as regras padrão do Gitleaks e só libera as chaves de demonstração abaixo.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Chaves de API falsas usadas no modo demo (dashboard-service, frontend e k6)"
+regexes = [
+  # Valores atuais de demonstração: prefixo ak_demo_ deixa claro que não são reais.
+  '''ak_demo_[A-Za-z0-9_]+''',
+  # Valores de demonstração antigos que ainda existem no histórico e no build estático.
+  '''ak_live_prod_9876543210abcdef''',
+  '''ak_test_stage_1234567890fedcba''',
+  '''ak_live_prod_9876\.\.\.''',
+]

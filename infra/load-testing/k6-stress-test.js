@@ -27,7 +27,7 @@ export default function () {
   const params = {
     headers: {
       'Content-Type': 'application/json',
-      'X-API-KEY': 'ak_live_prod_9876543210abcdef',
+      'X-API-KEY': 'ak_demo_prod_EXAMPLEKEY0001',
     },
   };
 
