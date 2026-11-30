@@ -1,117 +1,111 @@
 import React from 'react';
-import { Radio, ShieldCheck, Clock, CheckCircle, AlertTriangle, ExternalLink } from 'lucide-react';
-import { SyntheticProbe } from '../types/telemetry';
+import { SyntheticProbe, SyntheticResponse } from '../types/telemetry';
+import { ErrorPanel, LoadingPanel } from '../components/ops/StatePanel';
+import { PageHeader, Signal, Signals, Tone } from '../components/ops/Primitives';
+import { formatDecimal, formatInt } from '../lib/format';
+
+/** Meta de disponibilidade mensal usada para o error budget. */
+const SLO_TARGET = 99.9;
+const SLOW_PROBE_MS = 200;
+const SSL_WARN_DAYS = 30;
 
 interface SyntheticViewProps {
-  data: any | null;
+  data: SyntheticResponse | null;
+  error?: string;
+  onRetry: () => void;
 }
 
-export const SyntheticView: React.FC<SyntheticViewProps> = ({ data }) => {
-  const probes: SyntheticProbe[] = data?.probes || [
-    { name: "Auth API Health Probe", url: "https://api.monitoring.internal/v1/auth/health", status: "UP", latencyMs: 12, sslDaysRemaining: 84, uptime30d: 100.0 },
-    { name: "Checkout Payment Gateway Probe", url: "https://api.monitoring.internal/v1/checkout", status: "UP", latencyMs: 142, sslDaysRemaining: 120, uptime30d: 99.92 },
-    { name: "Catalog Search Index Probe", url: "https://api.monitoring.internal/v1/catalog", status: "UP", latencyMs: 24, sslDaysRemaining: 45, uptime30d: 99.99 },
-    { name: "Notifications Webhook Endpoint", url: "https://api.monitoring.internal/v1/webhooks", status: "DEGRADED", latencyMs: 480, sslDaysRemaining: 14, uptime30d: 99.85 }
-  ];
+const STATUS_LABEL: Record<SyntheticProbe['status'], string> = { UP: 'No ar', DEGRADED: 'Degradado', DOWN: 'Fora do ar' };
+const STATUS_TONE: Record<SyntheticProbe['status'], Tone> = { UP: 'ok', DEGRADED: 'warn', DOWN: 'danger' };
+
+export const SyntheticView: React.FC<SyntheticViewProps> = ({ data, error, onRetry }) => {
+  if (!data) {
+    return error
+      ? <ErrorPanel title="Não foi possível carregar os testes sintéticos." detail={`Detalhe: ${error}`} onRetry={onRetry} />
+      : <LoadingPanel label="Carregando testes sintéticos" />;
+  }
+
+  const probes = data.probes ?? [];
+  const up = probes.filter((p) => p.status === 'UP').length;
+  const notUp = probes.length - up;
+  const sslSoon = probes.filter((p) => p.sslDaysRemaining < SSL_WARN_DAYS);
+  const availabilityTone: Tone = data.overallAvailabilityPercentage >= SLO_TARGET ? 'ok' : 'danger';
+  const budgetTone: Tone = data.errorBudgetRemainingPercentage < 25 ? 'danger' : data.errorBudgetRemainingPercentage < 50 ? 'warn' : 'ok';
+
+  const headline = notUp === 0
+    ? 'Todos os testes passando.'
+    : `${notUp} de ${probes.length} testes com problema.`;
 
   return (
-    <div>
-      {/* Title */}
-      <div style={{ marginBottom: '24px' }}>
-        <div style={{ fontSize: '22px', fontWeight: 800, letterSpacing: '-0.02em', marginBottom: '4px' }}>
-          Synthetic Probes & <span style={{ color: 'var(--green-light)' }}>SLA / SLO Meter</span>
-        </div>
-        <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-          Monitoramento ativo de disponibilidade (Ping HTTP/HTTPS, validação de payload, expiração de certificados SSL/TLS e cálculo de Error Budget)
-        </div>
-      </div>
+    <div className="ops-page">
+      {error && <div className="ops-banner" role="status">Falha ao atualizar ({error}). Mostrando os últimos dados recebidos.</div>}
 
-      {/* Grid top cards */}
-      <div className="grid-3" style={{ marginBottom: '24px' }}>
-        <div className="card">
-          <div className="card-header">
-            <span className="card-title"><ShieldCheck size={16} style={{ color: 'var(--green-light)' }} /> Disponibilidade Geral (30 dias)</span>
-            <span className="badge badge-green">TARGET: 99.9%</span>
-          </div>
-          <div style={{ fontSize: '34px', fontWeight: 800, color: 'var(--green-light)' }}>99.96%</div>
-          <div className="progress-bar-bg" style={{ marginTop: '8px' }}>
-            <div className="progress-bar-fill" style={{ width: '99.96%', background: 'var(--green)' }} />
-          </div>
-        </div>
+      <PageHeader
+        eyebrow="Testes sintéticos"
+        title={headline}
+        description="Verificações ativas de disponibilidade, latência e validade do certificado TLS de cada endpoint."
+      />
 
-        <div className="card">
-          <div className="card-header">
-            <span className="card-title"><Clock size={16} style={{ color: 'var(--purple-light)' }} /> Error Budget Restante</span>
-            <span className="badge badge-purple">MÊS ATUAL</span>
-          </div>
-          <div style={{ fontSize: '34px', fontWeight: 800, color: 'var(--purple-light)' }}>84.5%</div>
-          <div className="progress-bar-bg" style={{ marginTop: '8px' }}>
-            <div className="progress-bar-fill" style={{ width: '84.5%', background: 'linear-gradient(90deg, var(--purple), var(--blue))' }} />
-          </div>
-        </div>
+      <Signals label="Disponibilidade e SLO">
+        <Signal
+          label="Disponibilidade 30 dias"
+          value={formatDecimal(data.overallAvailabilityPercentage)}
+          unit="%"
+          tone={availabilityTone}
+        >
+          meta: {formatDecimal(SLO_TARGET)}%
+        </Signal>
+        <Signal
+          label="Error budget restante"
+          value={formatDecimal(data.errorBudgetRemainingPercentage)}
+          unit="%"
+          tone={budgetTone}
+          meter={{ value: data.errorBudgetRemainingPercentage, label: 'Error budget restante' }}
+        >
+          do mês atual
+        </Signal>
+        <Signal label="Testes no ar" value={`${up} / ${probes.length}`}>
+          {notUp === 0 ? 'nenhum degradado' : `${notUp} degradado${notUp === 1 ? '' : 's'} ou fora do ar`}
+        </Signal>
+        <Signal label="Certificados vencendo" value={formatInt(sslSoon.length)} tone={sslSoon.length > 0 ? 'warn' : 'ok'}>
+          em menos de {SSL_WARN_DAYS} dias
+        </Signal>
+      </Signals>
 
-        <div className="card">
-          <div className="card-header">
-            <span className="card-title"><Radio size={16} style={{ color: 'var(--blue-light)' }} /> Probes Ativos</span>
-            <span className="badge badge-blue">INTERVALO: 60s</span>
-          </div>
-          <div style={{ fontSize: '34px', fontWeight: 800 }}>4 / 4</div>
-          <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px' }}>
-            Testes executados continuamente de 3 regiões
-          </div>
-        </div>
-      </div>
-
-      {/* Probes Table */}
-      <div className="card">
-        <div className="card-header">
-          <span className="card-title">Lista de Testes Sintéticos & Certificados SSL</span>
-        </div>
-
-        <div className="table-container">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Nome do Teste</th>
-                <th>URL Alvo</th>
-                <th>Status</th>
-                <th>Latência Ping</th>
-                <th>Expiração SSL</th>
-                <th>Uptime 30d</th>
-              </tr>
-            </thead>
-            <tbody>
-              {probes.map((p, idx) => (
-                <tr key={idx}>
-                  <td style={{ fontWeight: 600 }}>{p.name}</td>
-                  <td style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--text-muted)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span>{p.url}</span>
-                      <ExternalLink size={12} />
-                    </div>
-                  </td>
-                  <td>
-                    <span className={`badge ${p.status === 'UP' ? 'badge-green' : 'badge-yellow'}`}>
-                      {p.status}
-                    </span>
-                  </td>
-                  <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: p.latencyMs > 200 ? 'var(--yellow-light)' : 'var(--green-light)' }}>
-                    {p.latencyMs} ms
-                  </td>
-                  <td>
-                    <span className={`badge ${p.sslDaysRemaining < 30 ? 'badge-yellow' : 'badge-purple'}`}>
-                      {p.sslDaysRemaining} dias restantes
-                    </span>
-                  </td>
-                  <td style={{ fontWeight: 700, color: 'var(--green-light)' }}>
-                    {p.uptime30d}%
-                  </td>
+      <section className="ops-stack" aria-labelledby="probes-title">
+        <h2 id="probes-title" className="ops-h2">Testes</h2>
+        {probes.length === 0 ? (
+          <p className="ops-hint">Nenhum teste sintético configurado.</p>
+        ) : (
+          <div className="ops-table-wrap">
+            <table className="ops-table">
+              <thead>
+                <tr>
+                  <th scope="col">Teste</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" className="ops-num">Latência</th>
+                  <th scope="col" className="ops-num">Certificado</th>
+                  <th scope="col" className="ops-num">Uptime 30d</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+              </thead>
+              <tbody>
+                {probes.map((p) => (
+                  <tr key={p.url}>
+                    <td>
+                      <div className="ops-cell-title">{p.name}</div>
+                      <div className="ops-cell-sub">{p.url}</div>
+                    </td>
+                    <td><span className={`ops-tag ops-tag--${STATUS_TONE[p.status]}`}>{STATUS_LABEL[p.status]}</span></td>
+                    <td className={`ops-num ${p.latencyMs > SLOW_PROBE_MS ? 'ops-tag--warn' : ''}`}>{formatInt(p.latencyMs)} ms</td>
+                    <td className={`ops-num ${p.sslDaysRemaining < SSL_WARN_DAYS ? 'ops-tag--warn' : ''}`}>{p.sslDaysRemaining} dias</td>
+                    <td className="ops-num">{formatDecimal(p.uptime30d)}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 };

@@ -275,6 +275,112 @@
   color: var(--text-muted);
 }
 
+/* ---------- Barra de uso ---------- */
+.ops-meter {
+  height: 6px;
+  background: var(--no-data);
+  overflow: hidden;
+}
+
+.ops-meter-fill { display: block; height: 100%; transition: width 0.4s ease; }
+.ops-meter-fill--ok { background: var(--green); }
+.ops-meter-fill--warn { background: var(--warn); }
+.ops-meter-fill--danger { background: var(--danger); }
+.ops-meter-fill--muted { background: var(--text-muted); }
+
+/* ---------- Grade chave/valor ---------- */
+.ops-kv {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  border: 1px solid var(--border);
+}
+
+.ops-kv > div {
+  padding: 14px 18px;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ops-kv > div:last-child { border-right: none; }
+.ops-kv dt { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.ops-kv dd { font-size: 14px; color: var(--text); overflow-wrap: anywhere; }
+
+/* ---------- Grade de núcleos / itens pequenos ---------- */
+.ops-tiles {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.ops-tile {
+  border: 1px solid var(--border);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ops-tile-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
+
+.ops-swatch-lg { display: block; height: 40px; border: 1px solid var(--border-strong); }
+
+.ops-tiles--wide { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+
+/* ---------- Tabelas ---------- */
+.ops-table-wrap { position: relative; border: 1px solid var(--border); overflow-x: auto; }
+
+.ops-table { width: 100%; min-width: 640px; border-collapse: collapse; }
+
+.ops-table th {
+  text-align: left;
+  padding: 10px 16px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.ops-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.ops-table tr:last-child td { border-bottom: none; }
+.ops-table th.ops-num, .ops-table td.ops-num { text-align: right; }
+
+.ops-cell-title { font-weight: 500; color: var(--text); }
+.ops-cell-sub { font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+.ops-code-inline { color: var(--accent); overflow-wrap: anywhere; }
+
+.ops-input--wide { flex: 1 1 220px; min-width: 0; max-width: 340px; }
+.ops-section-head > form { flex: 0 1 480px; flex-wrap: nowrap; justify-content: flex-end; }
+
+/* Filhos de colunas flex não podem crescer além da tela (ex.: <pre> com linhas longas). */
+.ops-page > *, .ops-stack > *, .ops-main > * { min-width: 0; max-width: 100%; }
+
+/* ---------- Spans e fluxo ---------- */
+.ops-span-row,
+.ops-flow-row {
+  display: grid;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ops-span-row { grid-template-columns: minmax(180px, 260px) minmax(120px, 1fr) 72px; }
+.ops-flow-row { grid-template-columns: minmax(0, max-content) auto minmax(0, max-content) 1fr; }
+.ops-span-row:last-child, .ops-flow-row:last-child { border-bottom: none; }
+.ops-flow-arrow { color: var(--text-muted); }
+.ops-flow-row .ops-route { grid-area: auto; }
+.ops-meter--tall { height: 14px; }
+
 .ops-note { font-size: 12px; color: var(--ok-text); }
 .ops-note--warn { color: var(--warn-text); }
 .ops-note--muted { color: var(--text-muted); }
@@ -618,6 +724,12 @@
     padding: 12px;
   }
   .ops-num--p95 { display: none; }
+  .ops-span-row { grid-template-columns: minmax(0, 1fr) 64px; }
+  .ops-span-row .ops-meter { grid-column: 1 / -1; grid-row: 2; }
+  .ops-flow-row { grid-template-columns: minmax(0, max-content) auto minmax(0, 1fr); gap: 4px 8px; }
+  .ops-flow-row .ops-num { grid-column: 1 / -1; text-align: left; color: var(--text-muted); }
+  .ops-kv > div { border-right: none; border-bottom: 1px solid var(--border); }
+  .ops-kv > div:last-child { border-bottom: none; }
   .ops-strip { height: 16px; }
 
   .ops-aside { max-width: none; }

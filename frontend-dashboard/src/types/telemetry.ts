@@ -90,3 +90,38 @@ export interface UserProfile {
   email: string;
   organization: string;
 }
+
+export interface SyntheticResponse {
+  overallAvailabilityPercentage: number;
+  errorBudgetRemainingPercentage: number;
+  probes: SyntheticProbe[];
+}
+
+export interface TraceSpan {
+  spanId: string;
+  service: string;
+  name: string;
+  durationMs: number;
+  statusCode: string;
+}
+
+export interface TraceResponse {
+  traceId: string;
+  totalDurationMs: number;
+  servicesCount: number;
+  spans: TraceSpan[];
+}
+
+export interface LogEntry {
+  timestamp: string;
+  level: 'INFO' | 'WARN' | 'ERROR' | 'DEBUG' | string;
+  service: string;
+  traceId: string;
+  message: string;
+}
+
+export interface ApiKey {
+  apiKey: string;
+  name: string;
+  createdAt: string;
+}
