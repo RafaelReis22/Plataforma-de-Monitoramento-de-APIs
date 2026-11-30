@@ -110,13 +110,13 @@ export const HardwareView: React.FC<HardwareViewProps> = ({ data }) => {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '6px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Entrada (Rx):</span>
-              <span style={{ fontSize: '16px', fontWeight: 700, fontFamily: 'JetBrains Mono, monospace', color: 'var(--green-light)' }}>
+              <span style={{ fontSize: '16px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--green-light)' }}>
                 {data.networkRxKbps} KB/s
               </span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Saída (Tx):</span>
-              <span style={{ fontSize: '16px', fontWeight: 700, fontFamily: 'JetBrains Mono, monospace', color: 'var(--blue-light)' }}>
+              <span style={{ fontSize: '16px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--blue-light)' }}>
                 {data.networkTxKbps} KB/s
               </span>
             </div>
@@ -134,7 +134,7 @@ export const HardwareView: React.FC<HardwareViewProps> = ({ data }) => {
             <div key={c.coreId} style={{ background: 'var(--surface)', padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--border)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '6px' }}>
                 <span style={{ fontWeight: 600, color: 'var(--text-muted)' }}>Core #{c.coreId}</span>
-                <span style={{ fontFamily: 'JetBrains Mono, monospace', fontWeight: 700, color: c.usage > 50 ? 'var(--yellow-light)' : 'var(--green-light)' }}>
+                <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: c.usage > 50 ? 'var(--yellow-light)' : 'var(--green-light)' }}>
                   {c.usage}%
                 </span>
               </div>

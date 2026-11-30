@@ -51,7 +51,7 @@ export const TracesLogsView: React.FC = () => {
               value={traceIdInput}
               onChange={(e) => setTraceIdInput(e.target.value)}
               placeholder="Digite o TraceId..."
-              style={{ paddingLeft: '32px', width: '320px', fontFamily: 'JetBrains Mono, monospace', fontSize: '12px' }}
+              style={{ paddingLeft: '32px', width: '320px', fontFamily: 'var(--font-mono)', fontSize: '12px' }}
             />
           </div>
           <button type="submit" className="btn btn-primary">
@@ -105,14 +105,14 @@ export const TracesLogsView: React.FC = () => {
                           fontSize: '10px',
                           color: '#fff',
                           fontWeight: 700,
-                          fontFamily: 'JetBrains Mono, monospace'
+                          fontFamily: 'var(--font-mono)'
                         }}
                       >
                         {span.name} ({span.durationMs}ms)
                       </div>
                     </div>
 
-                    <div style={{ width: '60px', textAlign: 'right', fontFamily: 'JetBrains Mono, monospace', fontSize: '11px', color: 'var(--text-muted)' }}>
+                    <div style={{ width: '60px', textAlign: 'right', fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--text-muted)' }}>
                       {span.durationMs}ms
                     </div>
                   </div>
@@ -143,7 +143,7 @@ export const TracesLogsView: React.FC = () => {
             <tbody>
               {correlatedLogs.map((logItem, idx) => (
                 <tr key={idx}>
-                  <td style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '11px', color: 'var(--text-muted)' }}>
+                  <td style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--text-muted)' }}>
                     {logItem.timestamp}
                   </td>
                   <td>
@@ -152,10 +152,10 @@ export const TracesLogsView: React.FC = () => {
                     </span>
                   </td>
                   <td style={{ fontWeight: 600 }}>{logItem.service}</td>
-                  <td style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '11px', color: 'var(--purple-light)' }}>
+                  <td style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--purple-light)' }}>
                     {logItem.traceId}
                   </td>
-                  <td style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '12px' }}>
+                  <td style={{ fontFamily: 'var(--font-mono)', fontSize: '12px' }}>
                     {logItem.message}
                   </td>
                 </tr>

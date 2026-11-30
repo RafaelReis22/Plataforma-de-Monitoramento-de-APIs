@@ -130,7 +130,7 @@ async def monitor_telemetry(request: Request, call_next):
               {keys.map((k, idx) => (
                 <tr key={idx}>
                   <td style={{ fontWeight: 600 }}>{k.name}</td>
-                  <td style={{ fontFamily: 'JetBrains Mono, monospace', color: 'var(--purple-light)', fontWeight: 600 }}>
+                  <td style={{ fontFamily: 'var(--font-mono)', color: 'var(--purple-light)', fontWeight: 600 }}>
                     {k.key}
                   </td>
                   <td style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{k.date}</td>

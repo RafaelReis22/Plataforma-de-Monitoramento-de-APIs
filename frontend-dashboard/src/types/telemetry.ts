@@ -67,6 +67,13 @@ export interface AlertItem {
   triggeredAt: string;
 }
 
+export interface AlertsResponse {
+  criticalCount: number;
+  warningCount: number;
+  healthyCount: number;
+  alerts: AlertItem[];
+}
+
 export interface SyntheticProbe {
   name: string;
   url: string;
